@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#263b32">
+<title>Biblioteca Îndreptar Ortodox</title>
+<style>
+:root{--ink:#24352d;--muted:#66746d;--paper:#f7f6f0;--card:#fff;--line:#e4e6df;--green:#294b3b;--gold:#b18a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:28px 18px 24px;text-align:center}
+header .mark{font-size:30px}h1{font:600 27px Georgia,serif;margin:5px 0}header p{margin:4px auto 0;max-width:620px;color:#e3e9e3;font-size:14px}
+main{max-width:900px;margin:22px auto;padding:0 14px 48px}.panel,.item,.intro{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 2px 10px #1e352408}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+select,input,textarea,button{font:inherit}select,input[type=search],input[type=text],textarea{border:1px solid #d5dbd4;border-radius:10px;padding:11px;background:white;color:var(--ink);width:100%}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;cursor:pointer;font-weight:600}
+button.secondary{background:#edf1ec;color:var(--green)}button.danger{background:#f8e9e6;color:#8a352b}
+button:focus,input:focus,select:focus,textarea:focus{outline:3px solid #b18a4a55;outline-offset:1px}
+.small{font-size:13px;color:var(--muted)}.count{background:#eaf1eb;color:var(--green);padding:5px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.item{display:flex;gap:12px;align-items:flex-start;padding:13px 14px}.item input{margin-top:5px;width:18px;height:18px;accent-color:var(--green);flex:none}.num{font-weight:700;color:var(--gold);min-width:30px}.item label{cursor:pointer;flex:1}
+details summary{cursor:pointer;font-weight:650}.actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}
+#result{white-space:pre-wrap;background:#f7f8f5;border:1px solid var(--line);padding:13px;border-radius:10px;max-height:360px;overflow:auto}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(min-width:650px){.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.controls .wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="mark">✥</div><h1>Biblioteca Îndreptar Ortodox</h1><p>Un spațiu de pregătire pentru Sfânta Spovedanie. Caută, selectează și pregătește lista pentru discuția cu duhovnicul.</p></header>
+<main>
+<section class="intro">
+<strong>Bine ai venit!</strong>
+<p class="small">Aceasta este prima versiune demonstrativă. Selecțiile rămân în acest browser, pe dispozitivul tău. Nu sunt trimise nimănui și nu există conturi.</p>
+<p class="small"><strong>Important:</strong> îndreptarul este un ajutor pentru cercetarea conștiinței, nu o sentință și nu înlocuiește îndrumarea duhovnicului. Nu bifa un punct doar fiindcă apare în listă.</p>
+</section>
+<section class="panel">
+<div class="row between"><strong>Alege îndreptarul</strong><span class="count" id="counter">0 selectate</span></div>
+<div class="row" style="margin-top:10px"><select id="guideSelect" aria-label="Alege îndreptarul"><option value="general">Îndreptar general — exemplu inițial</option></select><button class="secondary" id="newGuide">+ Adaugă îndreptar</button></div>
+<div class="controls" style="margin-top:12px">
+<input id="search" class="wide" type="search" placeholder="Caută după cuvinte-cheie…">
+<select id="category"><option value="">Toate categoriile</option></select>
+</div>
+<div class="row between" style="margin-top:12px"><span class="small" id="shown">0 puncte</span><button class="secondary" id="clear">Debifează toate</button></div>
+</section>
+<section id="list" aria-live="polite"></section>
+<section class="panel">
+<div class="row between"><strong>Lista selectată</strong><span class="count" id="resultCount">0</span></div>
+<p class="small">Lista este ordonată după numerotarea îndreptarului.</p>
+<div id="result" class="small">Nu ai selectat încă niciun punct.</div>
+<div class="actions" style="margin-top:12px"><button id="copy">Copiază lista</button><button class="secondary" id="download">Descarcă .txt</button><button class="secondary" onclick="window.print()">Printează</button></div>
+</section>
+<section class="panel">
+<details>
+<summary>Adaugă un îndreptar prin lipirea textului</summary>
+<p class="small">Lipește text numerotat (de exemplu „1. Am…”). Aplicația va extrage automat punctele numerotate. Poți adăuga câte o colecție nouă.</p>
+<input id="guideName" type="text" placeholder="Titlul îndreptarului">
+<textarea id="guideText" rows="7" placeholder="1. Primul punct&#10;2. Al doilea punct&#10;3. Al treilea punct"></textarea>
+<div class="actions" style="margin-top:10px"><button id="import">Importă îndreptarul</button></div>
+<p class="small" id="importStatus" role="status"></p>
+</details>
+</section>
+<footer>Biblioteca Îndreptar Ortodox · Prototip gratuit · Conținutul trebuie verificat înainte de publicare.</footer>
+</main>
+<script>
+const seed=[
+[1,"Am amânat pocăința, spovedania și îndreptarea.","Viața duhovnicească"],
+[2,"Am deznădăjduit sau m-am descurajat, fără să caut sprijin și nădejde în Dumnezeu.","Viața duhovnicească"],
+[3,"Am vorbit sau am gândit cuvinte de hulă împotriva lui Dumnezeu ori a celor sfinte.","Credință și respect"],
+[4,"Am fost mândru și am disprețuit faptele bune ale aproapelui.","Relația cu aproapele"],
+[5,"Am mers la ghicitori, vrăjitori sau am practicat ghicitul.","Credință și respect"],
+[6,"Am fumat sau am folosit substanțe în mod vătămător.","Cumpătare"],
+[7,"Am judecat, clevetit sau osândit pe alții.","Relația cu aproapele"],
+[8,"Am mințit, am înșelat sau am provocat vrajbă.","Adevăr și dreptate"],
+[9,"Am întreținut gânduri și pofte trupești necurate.","Înfrânare"],
+[10,"Am privit materiale pornografice sau am căutat intenționat prilejuri de păcat.","Înfrânare"],
+[11,"Nu am iertat pe cei care mi-au greșit și nu mi-am cerut iertare.","Relația cu aproapele"],
+[12,"Am fost necumpătat în cheltuieli și am risipit banii.","Cumpătare"],
+[13,"Nu am reparat paguba pe care am făcut-o aproapelui.","Adevăr și dreptate"],
+[14,"Am neglijat rugăciunea și participarea la viața Bisericii.","Rugăciune și Biserică"],
+[15,"Nu mi-am ajutat aproapele, deși puteam.","Milostenie"]
+];
+let guides={general:{name:"Îndreptar general — exemplu inițial",items:seed}};
+let current="general",selected={general:new Set()};
+const $=id=>document.getElementById(id);
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function key(){return "orthodox-library-v1";}
+function persist(){try{localStorage.setItem(key(),JSON.stringify({guides,selected:Object.fromEntries(Object.entries(selected).map(([k,v])=>[k,[...v]]))}));}catch(e){}}
+function restore(){try{let d=JSON.parse(localStorage.getItem(key()));if(d?.guides){guides=d.guides;selected=Object.fromEntries(Object.entries(d.selected||{}).map(([k,v])=>[k,new Set(v)]));}}catch(e){}}
+function currentItems(){return guides[current].items||[]}
+function render(){
+let gs=$("guideSelect");gs.innerHTML=Object.entries(guides).map(([k,g])=>`<option value="${escapeHTML(k)}">${escapeHTML(g.name)}</option>`).join("");gs.value=current;
+let cats=[...new Set(currentItems().map(x=>x[2]||"Altele"))].sort();$("category").innerHTML='<option value="">Toate categoriile</option>'+cats.map(c=>`<option>${escapeHTML(c)}</option>`).join("");
+let q=$("search").value.toLocaleLowerCase("ro"),cat=$("category").value;
+let arr=currentItems().filter(x=>(!cat||x[2]===cat)&&(!q||(x[1]+" "+x[0]+" "+(x[2]||"")).toLocaleLowerCase("ro").includes(q)));
+$("shown").textContent=arr.length+" puncte afișate";
+$("list").innerHTML=arr.map(x=>`<div class="item"><input type="checkbox" id="s${x[0]}" ${selected[current]?.has(x[0])?"checked":""} data-n="${x[0]}"><label for="s${x[0]}"><span class="num">${x[0]}.</span> ${escapeHTML(x[1])}<div class="small">${escapeHTML(x[2]||"Altele")}</div></label></div>`).join("")||'<div class="panel small">Nu am găsit rezultate.</div>';
+$("counter").textContent=(selected[current]?.size||0)+" selectate";$("resultCount").textContent=selected[current]?.size||0;
+let chosen=currentItems().filter(x=>selected[current]?.has(x[0]));
+$("result").textContent=chosen.length?chosen.map(x=>x[0]+". "+x[1]).join("\n"):"Nu ai selectat încă niciun punct.";
+}
+$("list").addEventListener("change",e=>{if(e.target.matches('input[type=checkbox]')){let n=Number(e.target.dataset.n);if(!selected[current])selected[current]=new Set();e.target.checked?selected[current].add(n):selected[current].delete(n);persist();render();}});
+$("guideSelect").addEventListener("change",e=>{current=e.target.value;render()});
+$("search").addEventListener("input",render);$("category").addEventListener("change",render);
+$("clear").onclick=()=>{selected[current]=new Set();persist();render()};
+$("copy").onclick=async()=>{let t=$("result").textContent;if(t.startsWith("Nu ai"))return;try{await navigator.clipboard.writeText(guides[current].name+"\n\n"+t);$("copy").textContent="Copiat!";setTimeout(()=>$("copy").textContent="Copiază lista",1600)}catch(e){alert("Selectează și copiază manual textul din lista afișată.")}};
+$("download").onclick=()=>{let t=guides[current].name+"\n\n"+$("result").textContent;let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain;charset=utf-8"}));a.download="lista-spovedanie.txt";a.click();URL.revokeObjectURL(a.href)};
+$("newGuide").onclick=()=>{document.querySelector("details").open=true;$("guideName").focus()};
+$("import").onclick=()=>{let name=$("guideName").value.trim(),raw=$("guideText").value;if(!name||!raw.trim()){$("importStatus").textContent="Completează titlul și textul.";return}
+let lines=raw.split(/\r?\n/),items=[],cat="Importat";for(let line of lines){let m=line.trim().match(/^(\d{1,3})[.)]\s*(.+)$/);if(m)items.push([Number(m[1]),m[2].trim(),cat]);}
+if(!items.length){$("importStatus").textContent="Nu am găsit puncte numerotate. Folosește formatul „1. Textul punctului”.";return}
+let id="g"+Date.now();guides[id]={name,items};selected[id]=new Set();current=id;$("guideName").value="";$("guideText").value="";$("importStatus").textContent="Îndreptarul a fost importat: "+items.length+" puncte.";persist();render()};
+restore();if(!selected[current])selected[current]=new Set();render();
+</script>
+</body></html>
